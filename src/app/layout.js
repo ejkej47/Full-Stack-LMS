@@ -1,6 +1,7 @@
 import './globals.css'; // OVO JE KLJUČNO!
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { Toaster } from 'react-hot-toast';
 
 export const metadata = {
   title: 'Platforma za rad na sebi',
@@ -18,6 +19,7 @@ export default function RootLayout({ children }) {
           {children}
         </main>
         <Footer />
+        <Toaster position="bottom-center" />
       </body>
     </html>
   )

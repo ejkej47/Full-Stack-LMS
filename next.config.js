@@ -2,6 +2,9 @@
 const nextConfig = {
   outputFileTracingRoot: __dirname,
   turbopack: { root: __dirname },
+  async redirects() {
+    return [{ source: '/kursevi', destination: '/courses', permanent: false }];
+  },
   images: {
     remotePatterns: [
       {

@@ -32,7 +32,7 @@ A full-stack web application that brings structured courses, video lessons, inte
 | Authentication | Supabase SSR clients integrate sessions with cookies; Server Actions implement account flows. | [Auth actions](src/actions/auth.js) · [Supabase clients](src/lib/supabase) |
 | Persistent progress | A Server Action writes lesson completion to Supabase and revalidates the current page. | [Progress action](src/actions/progress.js) |
 | Interactive learning | Six dedicated exercise components share UI primitives and a versioned result format. | [Assertiveness exercises](src/components/lessons/asertivnost) |
-| Access and enrollment | Lesson pages read enrollment and module access records; a mock API route demonstrates the purchase flow. | [Lesson page](src/app/%28course%29/course/%5BcourseSlug%5D/module/%5BmoduleSlug%5D/lesson/%5BlessonSlug%5D/page.js) · [Mock checkout](src/app/api/webhooks/mock-payment/route.js) |
+| Access and enrollment | Lesson pages read enrollment and module access records; a server action demonstrates the purchase flow. | [Lesson page](src/app/%28course%29/course/%5BcourseSlug%5D/module/%5BmoduleSlug%5D/lesson/%5BlessonSlug%5D/page.js) · [Access rules](src/lib/access.js) · [Demo purchase](src/actions/purchase.js) |
 
 ## Technology
 
@@ -64,7 +64,7 @@ SUPABASE_SERVICE_ROLE_KEY=your-server-only-service-role-key
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-The service role key is used by the mock checkout endpoint and must remain server-only. Do not commit `.env.local`.
+The service role key is used for access checks, demo purchases, and the admin area, and must remain server-only. `ADMIN_EMAILS` (comma-separated) lists the initial administrators; `DEMO_PAYMENTS=off` disables simulated purchases. Run [docs/supabase-security.sql](docs/supabase-security.sql) to apply the database permissions. Do not commit `.env.local`.
 
 The application expects an existing database and course content. **Database migrations and seed data are not included**, so environment variables alone do not reproduce a fully populated installation. The code references `courses`, `modules`, `lessons`, `profiles`, `enrollments`, `user_module_access`, `user_lesson_progress`, `transactions`, and the legacy `user_quiz_results` table.
 
@@ -105,7 +105,7 @@ docs/                       Exercise result documentation and screenshots
 
 This is an actively developed prototype. The course experience, authentication flows, progress tracking, and interactive exercises are implemented; some integrations remain unfinished:
 
-- **Payments are simulated.** The mock endpoint writes transaction and access records without charging a payment method. A verified payment provider integration and server-side authorization are needed before production use.
+- **Payments are simulated.** Demo purchases write transaction and access records without charging a payment method. A verified payment provider integration is needed before production use.
 - **Exercise results are temporary.** The six assertiveness exercises calculate results in page state; they do not yet persist answers or provide result history. The older quiz action still contains placeholder scores. See [exercise result notes](docs/asertivnost-results.md).
 - **Some navigation and content are placeholders.** The catalog route is `/courses`, while some links still point to `/kursevi`; informational pages and some promotional content remain unfinished.
 - **Reproducible setup and automated checks remain to be added.** The repository currently has no database migration/seed workflow or test/lint scripts.

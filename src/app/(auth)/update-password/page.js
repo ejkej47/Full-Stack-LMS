@@ -1,25 +1,9 @@
-'use client'
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import UpdatePasswordForm from '@/components/auth/UpdatePasswordForm'
+import { getUser } from '@/lib/auth'
 
-import { useActionState } from 'react'
-import { updatePassword } from '@/actions/auth'
-
-export default function UpdatePasswordPage() {
-  const [state, formAction, isPending] = useActionState(updatePassword, null)
-
-  return (
-    <form action={formAction}>
-      <h1>Nova lozinka</h1>
-
-      {state?.error && <p style={{ color: 'red' }}>{state.error}</p>}
-
-      <div>
-        <label htmlFor="password">Nova lozinka</label>
-        <input id="password" name="password" type="password" required minLength={6} />
-      </div>
-
-      <button type="submit" disabled={isPending}>
-        {isPending ? 'Čuvanje...' : 'Sačuvaj novu lozinku'}
-      </button>
-    </form>
-  )
+export default async function UpdatePasswordPage() {
+  if (!(await getUser()) || !(await cookies()).get('password_recovery')) redirect('/forgot-password')
+  return <UpdatePasswordForm />
 }

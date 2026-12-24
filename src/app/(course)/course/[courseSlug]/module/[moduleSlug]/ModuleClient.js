@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import MockCheckoutButton from "@/components/course/MockCheckoutButton";
 import { 
   FaLock, FaPlay, FaPen, FaPuzzlePiece, FaClock, 
   FaStar, FaQuoteLeft, FaUserTie, FaChevronDown, FaChevronUp, FaArrowLeft
@@ -14,6 +15,7 @@ export default function ModuleClient({
   module, 
   lessons, 
   hasAccess, 
+  isLoggedIn,
   progressPercentage, 
   completedLessonsCount 
 }) {
@@ -46,6 +48,8 @@ export default function ModuleClient({
 
   const visibleLessons = showAllLessons ? lessons : lessons.slice(0, 4);
 
+  const firstFreeLesson = lessons.find((l) => l.is_free);
+
   return (
     <div className="mx-auto max-w-7xl px-6 py-12 space-y-16">
       
@@ -77,7 +81,7 @@ export default function ModuleClient({
           <div className="flex-1 w-full flex flex-col justify-center">
             <div className="flex flex-wrap items-center gap-3 mb-5">
               <span className={`px-4 py-1.5 text-xs font-bold rounded-full ${hasAccess ? 'bg-[var(--bg-accent-green)] text-[var(--success)]' : 'bg-[var(--accent-soft)] opacity-80'}`}>
-                {hasAccess ? "Otključan pristup" : "Zaključano"}
+                {hasAccess ? "Otključan pristup" : module.price === 0 ? "Besplatno" : "Zaključano"}
               </span>
               <div className="flex items-center gap-1.5 text-sm font-medium opacity-70">
                 <FaPlay size={12} /> {lessons.length} lekcija
@@ -117,9 +121,16 @@ export default function ModuleClient({
                       {module.price === 0 ? 'Besplatno' : `${module.price} RSD`}
                     </div>
                   </div>
-                  <button className="bg-[var(--primary)] text-white px-10 py-4 rounded-full font-bold hover:bg-[var(--primary-hover)] transition-colors shadow-md w-full sm:w-auto text-lg">
-                    {module.price === 0 ? 'Započni besplatno' : 'Kupi modul'}
-                  </button>
+                  <MockCheckoutButton
+                    isLoggedIn={isLoggedIn}
+                    courseId={course.id}
+                    moduleId={module.id}
+                    accessUrl={hasAccess ? `/course/${course.slug}` : null}
+                    accessText="Nazad na kurs"
+                    freeUrl={module.price === 0 && firstFreeLesson ? `/course/${course.slug}/module/${module.slug}/lesson/${firstFreeLesson.slug}` : null}
+                    buttonText={module.price === 0 ? 'Započni besplatno' : 'Kupi modul'}
+                    className="bg-[var(--primary)] text-white px-10 py-4 rounded-full font-bold hover:bg-[var(--primary-hover)] transition-colors shadow-md w-full sm:w-auto text-lg disabled:opacity-60"
+                  />
                 </div>
               )}
             </div>

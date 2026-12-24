@@ -32,6 +32,7 @@ export default function LessonClient({
   prevLesson,
   nextLesson,
   hasAccess,
+  hasModuleAccess,
   isCompleted,
   completedLessonIds,
   toggleAction,
@@ -46,7 +47,7 @@ export default function LessonClient({
     : 0;
 
   const handleLessonSelect = (e, targetLesson) => {
-    const canAccess = hasAccess || targetLesson.is_free;
+    const canAccess = hasModuleAccess || targetLesson.is_free;
     if (!canAccess) {
       e.preventDefault();
       toast.error("Ova lekcija je zaključana.");
@@ -60,7 +61,7 @@ export default function LessonClient({
       {allModuleLessons.map((l, idx) => {
         const isActive = l.id === lesson.id;
         const isFinished = completedLessonIds.includes(l.id);
-        const canAccess = hasAccess || l.is_free;
+        const canAccess = hasModuleAccess || l.is_free;
         const Icon = l.content_type === "quiz" ? FaPen : (l.content_type === "exercise" ? FaPuzzlePiece : FaPlay);
 
         return (
@@ -84,7 +85,7 @@ export default function LessonClient({
                   </span>
                   <div className="flex items-center gap-2 mt-1">
                     <Icon size={10} className="opacity-40" />
-                    {l.is_free && !hasAccess && (
+                    {l.is_free && !hasModuleAccess && (
                       <span className="text-[9px] uppercase tracking-widest text-[var(--success)] font-extrabold bg-[var(--bg-accent-green)] px-1.5 py-0.5 rounded-sm">Slobodno</span>
                     )}
                   </div>

@@ -1,26 +1,20 @@
 'use client'
 
 import { useActionState } from 'react'
+import Link from 'next/link'
 import { forgotPassword } from '@/actions/auth'
+import { AuthCard, Field, FormMessage, SubmitButton, linkClass } from '@/components/auth/AuthUI'
 
 export default function ForgotPasswordPage() {
   const [state, formAction, isPending] = useActionState(forgotPassword, null)
-
   return (
-    <form action={formAction}>
-      <h1>Zaboravljena lozinka</h1>
-
-      {state?.error && <p style={{ color: 'red' }}>{state.error}</p>}
-      {state?.success && <p style={{ color: 'green' }}>{state.success}</p>}
-
-      <div>
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" required />
-      </div>
-
-      <button type="submit" disabled={isPending}>
-        {isPending ? 'Slanje...' : 'Pošalji link za reset'}
-      </button>
-    </form>
+    <AuthCard title="Zaboravljena lozinka" description="Unesite email i poslaćemo vam link za novu lozinku. Otvorite ga u istom browseru.">
+      <form action={formAction} className="space-y-5">
+        <FormMessage state={state} />
+        <Field label="Email" id="email" type="email" autoComplete="email" required />
+        <SubmitButton pending={isPending} pendingText="Slanje...">Pošalji link</SubmitButton>
+      </form>
+      <p className="mt-8 text-center text-sm"><Link href="/login" className={linkClass}>Nazad na prijavu</Link></p>
+    </AuthCard>
   )
 }

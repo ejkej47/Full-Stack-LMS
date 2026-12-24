@@ -1,13 +1,14 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import CourseClient from './CourseClient'
+import { getUser } from '@/lib/auth'
+import { canAccessCourse, canAccessModule, getAccess } from '@/lib/access'
 
 export default async function CourseDetailsPage({ params }) {
   const { courseSlug } = await params
   const supabase = await createClient()
 
-  // Dohvatanje trenutno ulogovanog korisnika
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getUser()
 
   // 1. Dohvatanje detalja o konkretnom kursu
   const { data: course, error: courseError } = await supabase
@@ -23,7 +24,7 @@ export default async function CourseDetailsPage({ params }) {
   // 2. Dohvatanje modula
   const { data: modules } = await supabase
     .from('modules')
-    .select('id, title, description, slug, order, price, image_url')
+    .select('id, course_id, title, description, slug, order, price, image_url')
     .eq('course_id', course.id)
     .order('order', { ascending: true })
 
@@ -45,12 +46,17 @@ export default async function CourseDetailsPage({ params }) {
     })
   }
 
+  const access = await getAccess(user)
+  const unlockedModuleIds = (modules || []).filter((m) => canAccessModule(access, m)).map((m) => m.id)
+
   return (
     <CourseClient 
       course={course} 
       modules={modules || []} 
       lessonsByModule={lessonsByModule} 
-      userId={user?.id}
+      isLoggedIn={!!user}
+      hasCourseAccess={canAccessCourse(access, course.id)}
+      unlockedModuleIds={unlockedModuleIds}
     />
   )
 }

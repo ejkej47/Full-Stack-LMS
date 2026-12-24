@@ -1,25 +1,30 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import ModuleClient from './ModuleClient'
+import { getUser } from '@/lib/auth'
+import { canAccessModule, getAccess } from '@/lib/access'
 
 export default async function ModulePage({ params }) {
   const { courseSlug, moduleSlug } = await params
   const supabase = await createClient()
 
-  // 1. Dohvatanje podataka o modulu i kursu
-  const { data: moduleData, error: moduleError } = await supabase
-    .from('modules')
-    .select('*')
-    .eq('slug', moduleSlug)
-    .single()
-
-  if (moduleError || !moduleData) notFound()
-
+  // 1. Kurs, pa modul koji zaista pripada tom kursu
   const { data: courseData } = await supabase
     .from('courses')
     .select('id, title, slug')
     .eq('slug', courseSlug)
-    .single()
+    .maybeSingle()
+
+  if (!courseData) notFound()
+
+  const { data: moduleData } = await supabase
+    .from('modules')
+    .select('*')
+    .eq('slug', moduleSlug)
+    .eq('course_id', courseData.id)
+    .maybeSingle()
+
+  if (!moduleData) notFound()
 
   // 2. Dohvatanje lekcija za ovaj modul (dodat content_type)
   const { data: lessons } = await supabase
@@ -32,24 +37,11 @@ export default async function ModulePage({ params }) {
   const totalLessons = lessonIds.length
 
   // 3. Provera pristupa i napretka
-  const { data: { user } } = await supabase.auth.getUser()
-  let hasAccess = false
+  const user = await getUser()
+  const hasAccess = canAccessModule(await getAccess(user), moduleData)
   let completedLessonsCount = 0
 
   if (user) {
-    const { data: courseEnrollment } = await supabase
-      .from('enrollments')
-      .select('id').eq('user_id', user.id).eq('course_id', courseData.id).maybeSingle()
-
-    if (courseEnrollment) {
-      hasAccess = true
-    } else {
-      const { data: moduleAccess } = await supabase
-        .from('user_module_access')
-        .select('user_id').eq('user_id', user.id).eq('module_id', moduleData.id).maybeSingle()
-      if (moduleAccess) hasAccess = true
-    }
-
     if (totalLessons > 0) {
       const { data: progressData } = await supabase
         .from('user_lesson_progress')
@@ -71,6 +63,7 @@ export default async function ModulePage({ params }) {
       module={moduleData}
       lessons={lessons || []}
       hasAccess={hasAccess}
+      isLoggedIn={!!user}
       progressPercentage={progressPercentage}
       completedLessonsCount={completedLessonsCount}
     />

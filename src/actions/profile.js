@@ -1,33 +1,29 @@
 'use server'
 
+import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-export async function updateProfile(formData) {
+export async function updateProfile(prevState, formData) {
   const supabase = await createClient()
-  
-  // Provera da li je korisnik ulogovan
-  const { data: { user }, error: authError } = await supabase.auth.getUser()
-  if (authError || !user) {
-    return { success: false, error: 'Niste autorizovani.' }
-  }
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Prijavite se ponovo.' }
 
-  const fullName = formData.get('fullName')
+  const fullName = z.string().trim().min(2).max(100).safeParse(formData.get('fullName'))
+  if (!fullName.success) return { error: 'Ime mora imati između 2 i 100 karaktera.' }
 
-  // Upisivanje novog imena u tabelu profiles
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
-    .update({
-      full_name: fullName,
-      updated_at: new Date().toISOString(),
-    })
+    .update({ full_name: fullName.data, updated_at: new Date().toISOString() })
     .eq('id', user.id)
-
-  if (error) {
-    return { success: false, error: error.message }
+    .select('id')
+  if (error || data.length === 0) {
+    console.error('Greška pri čuvanju profila:', error)
+    return { error: 'Izmene nisu sačuvane. Pokušajte ponovo.' }
   }
 
-  // Osvežavanje keša za stranicu profila
+  // Navigacija čita ime iz naloga.
+  await supabase.auth.updateUser({ data: { full_name: fullName.data } })
   revalidatePath('/profile')
-  return { success: true }
+  return { success: 'Profil je uspešno ažuriran.' }
 }

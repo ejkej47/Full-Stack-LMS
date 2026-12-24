@@ -2,25 +2,34 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { toggleLessonComplete } from '@/actions/progress'
 import LessonClient from './LessonClient'
+import { getUser } from '@/lib/auth'
+import { canAccessModule, getAccess } from '@/lib/access'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export default async function LessonPage({ params }) {
   const { courseSlug, moduleSlug, lessonSlug } = await params
   const supabase = await createClient()
 
-  // 1. Dohvatanje trenutne lekcije i modula
-  const { data: lesson, error: lessonError } = await supabase
-    .from('lessons')
-    .select('*')
-    .eq('slug', lessonSlug)
-    .single()
-
-  if (lessonError || !lesson) notFound()
+  // 1. Kurs -> modul -> lekcija moraju da pripadaju jedno drugom
+  const { data: course } = await supabase
+    .from('courses').select('id').eq('slug', courseSlug).maybeSingle()
+  if (!course) notFound()
 
   const { data: moduleData } = await supabase
     .from('modules')
     .select('id, title, slug, course_id')
     .eq('slug', moduleSlug)
-    .single()
+    .eq('course_id', course.id)
+    .maybeSingle()
+  if (!moduleData) notFound()
+
+  const { data: lesson } = await supabase
+    .from('lessons')
+    .select('id, module_id, course_id, title, slug, lesson_order, content_type, is_free')
+    .eq('slug', lessonSlug)
+    .eq('module_id', moduleData.id)
+    .maybeSingle()
+  if (!lesson) notFound()
 
   // 2. Dohvatanje SVIH lekcija iz ovog modula radi navigacije i sidebara
   const { data: allModuleLessons } = await supabase
@@ -34,11 +43,11 @@ export default async function LessonPage({ params }) {
   const nextLesson = currentLessonIndex < (allModuleLessons?.length - 1) ? allModuleLessons[currentLessonIndex + 1] : null
 
   // 3. Provera prava pristupa i napretka
-  let hasAccess = lesson.is_free
+  const user = await getUser()
+  const hasModuleAccess = canAccessModule(await getAccess(user), moduleData)
+  const hasAccess = lesson.is_free || hasModuleAccess
   let isCompleted = false
   let completedLessonIds = [] // Niz za sidebar (koje su lekcije završene)
-  
-  const { data: { user } } = await supabase.auth.getUser()
 
   if (user) {
     const { data: progressData } = await supabase
@@ -52,20 +61,14 @@ export default async function LessonPage({ params }) {
       if (completedLessonIds.includes(lesson.id)) isCompleted = true
     }
 
-    if (!lesson.is_free) {
-      const { data: courseEnrollment } = await supabase
-        .from('enrollments')
-        .select('id').eq('user_id', user.id).eq('course_id', lesson.course_id).maybeSingle()
-      
-      if (courseEnrollment) {
-        hasAccess = true
-      } else {
-        const { data: moduleAccess } = await supabase
-          .from('user_module_access')
-          .select('user_id').eq('user_id', user.id).eq('module_id', lesson.module_id).maybeSingle()
-        if (moduleAccess) hasAccess = true
-      }
-    }
+  }
+
+  // Video i tekst čitamo tek kada je pristup potvrđen, da zaključan sadržaj ne stigne do browsera
+  let protectedContent = { path: null, content: null }
+  if (hasAccess) {
+    const { data } = await createAdminClient()
+      .from('lessons').select('path, content').eq('id', lesson.id).single()
+    if (data) protectedContent = data
   }
 
   // Helper za rutu
@@ -76,13 +79,14 @@ export default async function LessonPage({ params }) {
     <LessonClient 
       courseSlug={courseSlug}
       moduleSlug={moduleSlug}
-      lesson={lesson}
-      moduleTitle={moduleData?.title}
+      lesson={{ ...lesson, ...protectedContent }}
+      moduleTitle={moduleData.title}
       allModuleLessons={allModuleLessons || []}
       currentLessonIndex={currentLessonIndex}
       prevLesson={prevLesson}
       nextLesson={nextLesson}
       hasAccess={hasAccess}
+      hasModuleAccess={hasModuleAccess}
       isCompleted={isCompleted}
       completedLessonIds={completedLessonIds}
       toggleAction={toggleAction}

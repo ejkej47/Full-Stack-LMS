@@ -4,12 +4,19 @@ import Link from 'next/link';
 import Image from 'next/image';
 import MockCheckoutButton from '@/components/course/MockCheckoutButton';
 
-export default function CourseClient({ course, modules, lessonsByModule, userId }) {
+export default function CourseClient({ course, modules, lessonsByModule, isLoggedIn, hasCourseAccess, unlockedModuleIds }) {
   const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://wslshkalwiruolpvsdgu.supabase.co';
   
   const courseImageUrl = course.image_url 
     ? `${SUPABASE_URL}/storage/v1/object/public/Course-assets/${course.image_url}`
     : null;
+
+  const lessonUrl = (module, lesson) => `/course/${course.slug}/module/${module.slug}/lesson/${lesson.slug}`;
+  const firstModule = modules.find((m) => lessonsByModule[m.id]?.length > 0);
+  const firstFreeUrl = (module) => {
+    const lesson = module && lessonsByModule[module.id]?.find((l) => l.is_free);
+    return lesson ? lessonUrl(module, lesson) : null;
+  };
 
   return (
     <div className="bg-[var(--bg-soft)] min-h-screen">
@@ -38,8 +45,10 @@ export default function CourseClient({ course, modules, lessonsByModule, userId 
               </div>
               <div className="sm:ml-auto w-full sm:w-auto">
                 <MockCheckoutButton 
-                  userId={userId} 
+                  isLoggedIn={isLoggedIn}
                   courseId={course.id} 
+                  accessUrl={hasCourseAccess ? (firstModule ? `/course/${course.slug}/module/${firstModule.slug}` : `/course/${course.slug}`) : null}
+                  freeUrl={course.price === 0 ? firstFreeUrl(firstModule) : null}
                   buttonText={course.price === 0 ? "Započni kurs" : "Kupi ceo program"} 
                 />
               </div>
@@ -76,7 +85,7 @@ export default function CourseClient({ course, modules, lessonsByModule, userId 
             const moduleUrl = `/course/${course.slug}/module/${module.slug}`;
             const imageUrl = module.image_url 
               ? `${SUPABASE_URL}/storage/v1/object/public/Course-assets/${module.image_url}`
-              : "/landing-usluge-v2.jpg";
+              : "/hero-slika-v1.jpg";
               
             const moduleLessons = lessonsByModule[module.id] || [];
 
@@ -129,13 +138,15 @@ export default function CourseClient({ course, modules, lessonsByModule, userId 
                       {/* Dugme za kupovinu i cena */}
                       <div className="flex items-center gap-6">
                         <MockCheckoutButton 
-                          userId={userId} 
+                          isLoggedIn={isLoggedIn}
                           courseId={course.id} 
                           moduleId={module.id}
-                          buttonText="Kupi modul" 
+                          accessUrl={unlockedModuleIds.includes(module.id) ? moduleUrl : null}
+                          freeUrl={module.price === 0 ? firstFreeUrl(module) : null}
+                          buttonText={module.price === 0 ? "Započni besplatno" : "Kupi modul"} 
                         />
                         <div className="font-extrabold text-xl">
-                          {module.price === 0 ? 'Besplatno' : `${module.price} RSD`}
+                          {unlockedModuleIds.includes(module.id) ? 'Otključano' : module.price === 0 ? 'Besplatno' : `${module.price} RSD`}
                         </div>
                       </div>
 

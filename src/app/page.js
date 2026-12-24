@@ -46,7 +46,7 @@ export default async function Home() {
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4">
-              <Link href="/kursevi" className="bg-[var(--primary)] text-white px-8 py-4 text-sm font-bold flex justify-center items-center gap-2 rounded-full hover:bg-[var(--primary-hover)] transition-colors w-full sm:w-auto">
+              <Link href="/courses" className="bg-[var(--primary)] text-white px-8 py-4 text-sm font-bold flex justify-center items-center gap-2 rounded-full hover:bg-[var(--primary-hover)] transition-colors w-full sm:w-auto">
                 Započni program
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M5 12h14M12 5l7 7-7 7"/>
@@ -78,7 +78,7 @@ export default async function Home() {
             const courseSlug = module.courses?.slug || 'kurs';
             const imageUrl = module.image_url 
               ? `${SUPABASE_URL}/storage/v1/object/public/Course-assets/${module.image_url}`
-              : "/landing-usluge-v2.jpg";
+              : "/hero-slika-v1.jpg";
 
             return (
               <Link 

@@ -63,7 +63,7 @@ export default function Footer() {
               Započnite rad na sebi već danas. Pridružite se programu i dobijte pristup alatima za emocionalnu transformaciju.
             </p>
             <Link 
-              href="/kursevi" 
+              href="/courses" 
               className="bg-[var(--primary)] text-white px-8 py-3 rounded-full font-bold hover:bg-[var(--primary-hover)] transition-colors shadow-sm"
             >
               Pogledajte programe
@@ -88,7 +88,7 @@ export default function Footer() {
               <div className="flex flex-col gap-4 w-fit">
                 <h3 className="font-bold tracking-widest uppercase mb-2 text-sm opacity-50">Navigacija</h3>
                 <nav className="flex flex-col gap-3 font-medium">
-                  <Link href="/kursevi" className="hover:text-[var(--primary)] transition-colors w-fit">Kursevi</Link>
+                  <Link href="/courses" className="hover:text-[var(--primary)] transition-colors w-fit">Kursevi</Link>
                   <Link href="/o-nama" className="hover:text-[var(--primary)] transition-colors w-fit">O nama</Link>
                   <Link href="/login" className="hover:text-[var(--primary)] transition-colors w-fit">Prijava / Moj nalog</Link>
                 </nav>

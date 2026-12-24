@@ -1,30 +1,16 @@
-'use client'
+import { redirect } from 'next/navigation'
+import LoginForm from '@/components/auth/LoginForm'
+import { getUser } from '@/lib/auth'
+import { safeNext } from '@/lib/safe-next'
 
-import { useActionState } from 'react'
-import { login } from '@/actions/auth'
+const ERRORS = {
+  google: 'Prijava preko Google-a nije uspela. Pokušajte ponovo.',
+  link: 'Link više ne važi ili je otvoren u drugom browseru. Pokušajte da se prijavite ili zatražite novi link.',
+}
 
-export default function LoginPage() {
-  const [state, formAction, isPending] = useActionState(login, null)
-
-  return (
-    <form action={formAction}>
-      <h1>Login</h1>
-
-      {state?.error && <p style={{ color: 'red' }}>{state.error}</p>}
-
-      <div>
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" required />
-      </div>
-
-      <div>
-        <label htmlFor="password">Lozinka</label>
-        <input id="password" name="password" type="password" required />
-      </div>
-
-      <button type="submit" disabled={isPending}>
-        {isPending ? 'Prijavljivanje...' : 'Prijavi se'}
-      </button>
-    </form>
-  )
+export default async function LoginPage({ searchParams }) {
+  const { next, error } = await searchParams
+  const target = safeNext(next)
+  if (await getUser()) redirect(target)
+  return <LoginForm next={target} initialError={ERRORS[error]} />
 }

@@ -13,7 +13,7 @@ export default async function ProfilePage() {
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     getUserGrants(user.id),
   ])
-  const hasPassword = user.app_metadata?.providers?.includes('email')
+  const hasPassword = user.app_metadata?.providers?.includes('email') || user.user_metadata?.has_password === true
 
   return (
     <PageShell title="Moj profil" description="Pregledajte status svog naloga i ažurirajte lične podatke.">

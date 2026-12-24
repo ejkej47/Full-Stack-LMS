@@ -20,6 +20,7 @@ const ERROR_MESSAGES = {
   same_password: 'Nova lozinka mora da se razlikuje od stare.',
   over_email_send_rate_limit: 'Previše poslatih emailova. Pokušajte ponovo malo kasnije.',
   over_request_rate_limit: 'Previše pokušaja. Pokušajte ponovo za nekoliko minuta.',
+  email_address_not_authorized: 'Slanje emailova na ovu adresu još nije podešeno.',
   signup_disabled: 'Registracija trenutno nije moguća.',
 }
 
@@ -96,7 +97,7 @@ export async function register(prevState, formData) {
     revalidatePath('/', 'layout')
     redirect(safeNext(formData.get('next')))
   }
-  return { success: 'Proverite email i otvorite link za potvrdu naloga. Ako već imate nalog, samo se prijavite.' }
+  return { success: 'Ako je ovo nov nalog, poslali smo vam link za potvrdu. Ako ste se sa ovim emailom već registrovali ili prijavili preko Google-a, email neće stići: prijavite se na isti način ili postavite lozinku preko „Zaboravljena lozinka“.' }
 }
 
 export async function logout() {
@@ -140,7 +141,8 @@ export async function updatePassword(prevState, formData) {
   if (password.data !== formData.get('passwordConfirm')) return { error: 'Lozinke se ne poklapaju.' }
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.updateUser({ password: password.data })
+  // Google nalog i posle dodavanja lozinke nema „email“ među provajderima, pa to beležimo zbog prikaza profila.
+  const { error } = await supabase.auth.updateUser({ password: password.data, data: { has_password: true } })
   if (error) return { error: errorText(error) }
 
   await supabase.auth.signOut({ scope: 'others' })
